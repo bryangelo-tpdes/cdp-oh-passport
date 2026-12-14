@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>CDP–FUTURE Passport</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@400;500;600;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1d1b1b; --grey:#6b6b6b; --line:#c4c4c4; --tag:#a3a3a3; --blue:#3f67c6;
+    --mono:"IBM Plex Mono", ui-monospace, Menlo, monospace;
+    --cond:"Bebas Neue", "Oswald", Impact, sans-serif;
+    --sans:"Inter", system-ui, sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:#fff;color:var(--ink);-webkit-tap-highlight-color:transparent}
+  body{font-family:var(--mono);overflow-x:hidden}
+  /* flight-path backdrop */
+  #bg{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+  .bar{position:fixed;width:8px;background:var(--blue);z-index:1;top:9vh;height:40vh}
+  .bar.l{left:0}.bar.r{right:0}
+  main{position:relative;z-index:2;min-height:100%;max-width:560px;margin:0 auto;
+       padding:calc(env(safe-area-inset-top) + 22px) 26px calc(env(safe-area-inset-bottom) + 26px)}
+  .screen{display:none;flex-direction:column;min-height:calc(100dvh - 48px)}
+  .screen.on{display:flex}
+
+  header.top{display:flex;align-items:center;gap:12px;padding-bottom:12px;border-bottom:1px solid var(--grey)}
+  .t71{background:var(--ink);color:#fff;font-family:var(--cond);font-size:30px;line-height:1;padding:7px 8px 4px;letter-spacing:.01em}
+  .top .meta{font-size:11px;letter-spacing:.08em;line-height:1.35;color:var(--grey);text-transform:uppercase}
+  .steps{display:flex;gap:14px;margin:14px 0 0;font-size:11px;letter-spacing:.1em;color:#9a9a9a}
+  .steps b{font-weight:600;color:var(--ink)}
+
+  h1{font-family:var(--cond);font-weight:400;font-size:clamp(64px,21vw,112px);line-height:.86;letter-spacing:.005em;margin:26px 0 6px}
+  .sub{display:flex;justify-content:space-between;font-size:11px;letter-spacing:.12em;color:var(--grey);text-transform:uppercase}
+  p.lede{font-family:var(--sans);font-size:15px;line-height:1.45;margin:22px 0 4px;max-width:34ch}
+
+  label.lbl{display:block;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--grey);margin:26px 0 8px}
+  input[type=text]{width:100%;font-family:var(--mono);font-weight:600;font-size:22px;text-transform:uppercase;
+       letter-spacing:.04em;border:0;border-bottom:2px solid var(--ink);padding:6px 0 8px;background:transparent;color:var(--ink);border-radius:0;outline:none}
+  input[type=text]::placeholder{color:#c2c2c2;font-weight:400}
+  .seg{display:grid;grid-template-columns:1fr 1fr 1fr;border:2px solid var(--ink)}
+  .seg button{font-family:var(--mono);font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;
+       padding:14px 4px;background:#fff;color:var(--ink);border:0;border-right:2px solid var(--ink);cursor:pointer}
+  .seg button:last-child{border-right:0}
+  .seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+  .hint{font-size:11px;color:#b23a3a;letter-spacing:.06em;min-height:16px;margin-top:10px;text-transform:uppercase}
+
+  .spacer{flex:1}
+  .cta{display:flex;align-items:stretch;gap:0;margin-top:22px;width:100%;border:0;background:none;cursor:pointer;text-align:left;padding:0}
+  .cta .txt{flex:1;border:2px solid var(--ink);border-right:0;display:flex;flex-direction:column;justify-content:center;padding:8px 14px;
+       font-family:var(--mono);font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink);line-height:1.35}
+  .cta .go{background:var(--ink);color:#fff;font-family:var(--cond);font-size:34px;padding:12px 18px 8px;line-height:1}
+  .cta:disabled{opacity:.35}
+  .ghost{margin-top:12px;width:100%;background:none;border:0;font-family:var(--mono);font-size:12px;letter-spacing:.1em;
+       text-transform:uppercase;color:var(--grey);padding:10px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+
+  /* camera */
+  .camwrap{position:relative;width:100%;aspect-ratio:3/4;background:#111;margin-top:18px;overflow:hidden}
+  video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);
+        filter:grayscale(1) contrast(1.75) brightness(1.06)}
+  .guide{position:absolute;inset:0;pointer-events:none}
+  .count{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--cond);
+         font-size:180px;color:#fff;text-shadow:0 0 30px rgba(0,0,0,.5);pointer-events:none}
+  .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .45s ease-out}
+  .flash.on{opacity:1;transition:none}
+  .camerr{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:26px;
+          color:#fff;font-size:13px;letter-spacing:.06em;line-height:1.5;text-transform:uppercase}
+  .camrow span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.camrow span:first-child{max-width:55%}
+  .camrow{display:flex;gap:12px;justify-content:space-between;font-size:11px;letter-spacing:.12em;color:var(--grey);margin-top:10px;text-transform:uppercase}
+
+  /* result */
+  .result{margin-top:18px;border:1px solid #d6d6d6;box-shadow:0 18px 40px -22px rgba(0,0,0,.45)}
+  .result img{display:block;width:100%;height:auto}
+  .tip{font-size:11px;color:var(--grey);letter-spacing:.08em;margin-top:10px;text-transform:uppercase;text-align:center}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+  .row2 button{font-family:var(--mono);font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;padding:14px 8px;
+       border:2px solid var(--ink);background:#fff;color:var(--ink);cursor:pointer}
+  canvas.work{display:none}
+  .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:22px}
+  .pair .cta{margin-top:0}
+  .pair .cta .txt{padding:8px 10px;font-size:11px}
+  .pair .cta .go{font-size:28px;padding:12px 12px 8px}
+  .pair.single{grid-template-columns:1fr}
+</style>
+</head>
+<body>
+<svg id="bg" aria-hidden="true"></svg>
+<div class="bar l"></div><div class="bar r"></div>
+
+<main>
+  <!-- 01 CHECK-IN -->
+  <section class="screen on" id="s1">
+    <header class="top">
+      <div class="t71">T71</div>
+      <div class="meta">Temasek Polytechnic<br>School of Design</div>
+    </header>
+    <div class="steps"><b>01 CHECK-IN</b><span>02 PHOTO</span><span>03 PASSPORT</span></div>
+
+    <h1>CDP–<br>FUTURE</h1>
+    <div class="sub"><span>Common Design Programme</span><span>Passport</span></div>
+    <p class="lede">Get your passport to the future. Tell us who’s travelling, then step up for your portrait.</p>
+
+    <label class="lbl" for="name">Name</label>
+    <input id="name" type="text" maxlength="28" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="YOUR NAME">
+
+    <label class="lbl">Sex</label>
+    <div class="seg" role="group" aria-label="Sex">
+      <button type="button" data-g="M" aria-pressed="false">Male</button>
+      <button type="button" data-g="F" aria-pressed="false">Female</button>
+      <button type="button" data-g="U" aria-pressed="false">Undisclosed</button>
+    </div>
+    <div class="hint" id="hint1"></div>
+
+    <div class="spacer"></div>
+    <button class="cta" id="toCam" type="button">
+      <span class="txt">Proceed to<br>photo capture</span><span class="go">GO →</span>
+    </button>
+  </section>
+
+  <!-- 02 PHOTO -->
+  <section class="screen" id="s2">
+    <header class="top">
+      <div class="t71">T71</div>
+      <div class="meta">Temasek Polytechnic<br>School of Design</div>
+    </header>
+    <div class="steps"><span>01 CHECK-IN</span><b>02 PHOTO</b><span>03 PASSPORT</span></div>
+
+    <div class="camwrap" id="camwrap">
+      <video id="video" playsinline autoplay muted></video>
+      <svg class="guide" viewBox="0 0 300 400" preserveAspectRatio="none" aria-hidden="true">
+        <ellipse cx="150" cy="178" rx="82" ry="108" fill="none" stroke="#fff" stroke-width="1.6" stroke-dasharray="6 5" opacity=".9"/>
+        <g stroke="#fff" stroke-width="2.4" fill="none">
+          <path d="M14 44V14h30"/><path d="M256 14h30v30"/><path d="M286 356v30h-30"/><path d="M44 386H14v-30"/>
+        </g>
+        <line x1="150" y1="330" x2="150" y2="345" stroke="#fff" stroke-width="1.5"/>
+      </svg>
+      <div class="count" id="count"></div>
+      <div class="flash" id="flash"></div>
+      <div class="camerr" id="camerr"></div>
+    </div>
+    <div class="camrow"><span id="who">—</span><span>Face inside the oval</span></div>
+
+    <div class="spacer"></div>
+    <button class="cta" id="shoot" type="button" disabled>
+      <span class="txt">Look straight ahead<br>3-second countdown</span><span class="go">SNAP</span>
+    </button>
+    <button class="ghost" id="back1" type="button">← Edit details</button>
+  </section>
+
+  <!-- 03 PASSPORT -->
+  <section class="screen" id="s3">
+    <header class="top">
+      <div class="t71">T71</div>
+      <div class="meta">Temasek Polytechnic<br>School of Design</div>
+    </header>
+    <div class="steps"><span>01 CHECK-IN</span><span>02 PHOTO</span><b>03 PASSPORT</b></div>
+
+    <div class="result"><img id="out" alt="Your CDP–FUTURE passport page"></div>
+    <div class="tip">Long-press the image to save it to your photos</div>
+
+    <div class="spacer"></div>
+    <div class="pair">
+      <button class="cta" id="save" type="button">
+        <span class="txt">Save to<br>device</span><span class="go">SAVE</span>
+      </button>
+      <button class="cta" id="share" type="button">
+        <span class="txt">Send to<br>friends</span><span class="go">SHARE</span>
+      </button>
+    </div>
+    <div class="hint" id="hint3" style="text-align:center;color:var(--grey)"></div>
+    <div class="row2">
+      <button type="button" id="retake">Retake photo</button>
+      <button type="button" id="next">Next traveller</button>
+    </div>
+  </section>
+</main>
+
+<canvas class="work" id="cv"></canvas>
+
+<script>
+(() => {
+  /* ---------------- state ---------------- */
+  const state = { name: "", sex: "", stream: null, portrait: null, blob: null, fileName: "" };
+  const $ = id => document.getElementById(id);
+  const PLANE = "M12 1.6c.8 0 1.35 1 1.35 2.1V9l7.9 4.55v2.05l-7.9-2.55v5.1l2.25 1.7V21.2L12 20.2l-3.6 1v-1.35l2.25-1.7v-5.1l-7.9 2.55v-2.05L10.65 9V3.7c0-1.1.55-2.1 1.35-2.1z";
+  const TAGS = ["CMD","DFT","FMD","IAD","PED"];
+
+  /* ---------- running sequence (per device) ---------- */
+  const KEY = "cdpFuturePassportSeq";
+  try {
+    const q = new URLSearchParams(location.search);
+    if (q.has("reset")) localStorage.setItem(KEY, "0");
+    if (q.has("start")) localStorage.setItem(KEY, String(Math.max(0, parseInt(q.get("start"), 10) - 1 || 0)));
+  } catch (e) {}
+  let memSeq = 0;
+  function nextSeq() {
+    let n;
+    try { n = (parseInt(localStorage.getItem(KEY), 10) || 0) + 1; localStorage.setItem(KEY, String(n)); }
+    catch (e) { n = ++memSeq; }
+    return n;
+  }
+  function makePassportNo(seq) {
+    const letter = String.fromCharCode(65 + Math.floor(Math.random() * 26));
+    return "27" + String(seq % 10000).padStart(4, "0") + letter;
+  }
+
+  /* ---------------- backdrop flight paths ---------------- */
+  function drawBg() {
+    const svg = $("bg"), w = innerWidth, h = innerHeight;
+    svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+    const s = (x, y) => `${x * w} ${y * h}`;
+    const paths = [
+      `M${s(-.1,.18)} Q${s(.5,-.02)} ${s(1.1,.2)}`,
+      `M${s(-.1,.62)} Q${s(.45,.38)} ${s(1.1,.55)}`,
+      `M${s(.15,1.05)} Q${s(.3,.4)} ${s(.78,-.05)}`,
+      `M${s(.35,-.05)} Q${s(.7,.5)} ${s(1.05,.95)}`,
+      `M${s(-.1,.9)} Q${s(.55,.72)} ${s(1.1,1.02)}`
+    ];
+    let out = paths.map(d => `<path d="${d}" fill="none" stroke="#c9c9c9" stroke-width="1" stroke-dasharray="5 4"/>`).join("");
+    const pins = [[.9,.09,28,"CMD"],[.06,.36,-15,"PED"],[.94,.55,35,"FMD"],[.07,.82,-30,"DFT"],[.93,.9,10,"IAD"]];
+    pins.forEach(([x,y,r,t]) => {
+      const X = x * w, Y = y * h;
+      out += `<g transform="translate(${X} ${Y}) rotate(${r})" opacity=".55">
+        <rect x="-19" y="-36" width="38" height="18" rx="2" fill="#a3a3a3"/>
+        <path d="M-4 -18 L0 -13 L4 -18z" fill="#a3a3a3"/>
+        <text x="0" y="-23" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600" fill="#fff">${t}</text>
+        <path d="${PLANE}" transform="translate(-12 -8) rotate(60 12 12)" fill="#a3a3a3"/>
+      </g>`;
+    });
+    svg.innerHTML = out;
+  }
+  drawBg(); addEventListener("resize", drawBg);
+
+  /* ---------------- screens ---------------- */
+  function show(id) {
+    document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id));
+    scrollTo(0, 0);
+  }
+
+  /* ---------------- 01 check-in ---------------- */
+  const nameEl = $("name");
+  document.querySelectorAll(".seg button").forEach(b => b.addEventListener("click", () => {
+    state.sex = b.dataset.g;
+    document.querySelectorAll(".seg button").forEach(x => x.setAttribute("aria-pressed", x === b));
+    $("hint1").textContent = "";
+  }));
+  nameEl.addEventListener("input", () => { $("hint1").textContent = ""; });
+  nameEl.addEventListener("keydown", e => { if (e.key === "Enter") nameEl.blur(); });
+
+  $("toCam").addEventListener("click", () => {
+    const n = nameEl.value.replace(/\s+/g, " ").trim();
+    if (!n) { $("hint1").textContent = "Please enter your name"; nameEl.focus(); return; }
+    if (!state.sex) { $("hint1").textContent = "Please choose an option for sex"; return; }
+    state.name = n.toUpperCase();
+    $("who").textContent = state.name;
+    show("s2");
+    startCamera();
+  });
+  $("back1").addEventListener("click", () => { stopCamera(); show("s1"); });
+
+  /* ---------------- 02 camera ---------------- */
+  const video = $("video");
+  async function startCamera() {
+    $("shoot").disabled = true;
+    $("camerr").style.display = "none";
+    if (state.stream) { $("shoot").disabled = false; return; }
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error("unsupported");
+      state.stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "user", width: { ideal: 1440 }, height: { ideal: 1920 } }, audio: false
+      });
+      video.srcObject = state.stream;
+      await video.play().catch(() => {});
+      const ready = () => { if (video.videoWidth) $("shoot").disabled = false; };
+      ready(); video.addEventListener("loadedmetadata", ready, { once: true });
+    } catch (err) {
+      const e = $("camerr");
+      e.style.display = "flex";
+      e.innerHTML = (location.protocol !== "https:" && location.hostname !== "localhost")
+        ? "Camera needs a secure (https) link.<br>Please open this page over https."
+        : "Camera access was blocked.<br>Allow camera access for this site in your browser settings, then tap Edit details and try again.";
+    }
+  }
+  function stopCamera() {
+    if (state.stream) { state.stream.getTracks().forEach(t => t.stop()); state.stream = null; }
+    video.srcObject = null;
+  }
+
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  let busy = false;
+  $("shoot").addEventListener("click", async () => {
+    if (busy || !video.videoWidth) return;
+    busy = true; $("shoot").disabled = true;
+    const c = $("count");
+    for (const n of ["3", "2", "1"]) { c.textContent = n; await sleep(800); }
+    c.textContent = "";
+    const f = $("flash"); f.classList.add("on");
+    state.portrait = capturePortrait();
+    requestAnimationFrame(() => requestAnimationFrame(() => f.classList.remove("on")));
+    await buildPassport();
+    stopCamera();
+    busy = false;
+    show("s3");
+  });
+
+  /* grab a 3:4 crop of what the viewer shows, mirrored, then greyscale + high contrast */
+  function capturePortrait() {
+    const vw = video.videoWidth, vh = video.videoHeight, A = 3 / 4;
+    let sw, sh;
+    if (vw / vh > A) { sh = vh; sw = vh * A; } else { sw = vw; sh = vw / A; }
+    const sx = (vw - sw) / 2, sy = (vh - sh) / 2;
+    const W = 840, H = 1120;
+    const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    const x = cv.getContext("2d", { willReadFrequently: true });
+    x.translate(W, 0); x.scale(-1, 1);
+    x.drawImage(video, sx, sy, sw, sh, 0, 0, W, H);
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    const img = x.getImageData(0, 0, W, H), d = img.data, N = W * H;
+    const lum = new Uint8ClampedArray(N), hist = new Uint32Array(256);
+    for (let i = 0, p = 0; i < N; i++, p += 4) {
+      const v = (d[p] * 0.299 + d[p + 1] * 0.587 + d[p + 2] * 0.114) | 0;
+      lum[i] = v; hist[v]++;
+    }
+    // auto-levels: clip 1.5% shadows / 1% highlights
+    let lo = 0, hi = 255, acc = 0;
+    for (; lo < 255; lo++) { acc += hist[lo]; if (acc > N * 0.015) break; }
+    acc = 0;
+    for (; hi > 0; hi--) { acc += hist[hi]; if (acc > N * 0.01) break; }
+    if (hi - lo < 20) { lo = 0; hi = 255; }
+    // contrast S-curve lookup
+    const lut = new Uint8ClampedArray(256), k = 7.5;
+    const sig = t => 1 / (1 + Math.exp(-k * (t - 0.5)));
+    const s0 = sig(0), s1 = sig(1);
+    for (let v = 0; v < 256; v++) {
+      let t = (v - lo) / (hi - lo); t = Math.min(1, Math.max(0, t));
+      t = Math.pow(t, 0.92);
+      lut[v] = Math.round(((sig(t) - s0) / (s1 - s0)) * 255);
+    }
+    for (let i = 0, p = 0; i < N; i++, p += 4) { const v = lut[lum[i]]; d[p] = d[p + 1] = d[p + 2] = v; }
+    x.putImageData(img, 0, 0);
+    return cv;
+  }
+
+  /* ---------------- 03 passport page ---------------- */
+  const MON = ["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];
+  const pad = n => String(n).padStart(2, "0");
+
+  async function fontsReady() {
+    if (!document.fonts) return;
+    try {
+      await Promise.race([
+        Promise.all([
+          document.fonts.load('96px "Bebas Neue"'),
+          document.fonts.load('400 20px "IBM Plex Mono"'),
+          document.fonts.load('500 48px "IBM Plex Mono"'),
+          document.fonts.load('600 32px "IBM Plex Mono"'),
+          document.fonts.load('700 40px "IBM Plex Mono"')
+        ]),
+        sleep(2500)
+      ]);
+    } catch (e) {}
+  }
+
+  async function buildPassport() {
+    await fontsReady();
+    const now = new Date();
+    const seq = nextSeq();
+    const pno = makePassportNo(seq);
+    const data = {
+      type: "TP", course: "CDP", pno,
+      name: state.name, sex: state.sex, school: "SCHOOL OF DESIGN",
+      doi: `${pad(now.getDate())} ${MON[now.getMonth()]} ${now.getFullYear()}`,
+      toi: `${pad(now.getHours())}:${pad(now.getMinutes())}`,
+      authority: ["COMMON DESIGN", "PROGRAMME"],
+      nid: pno
+    };
+    const cv = $("cv");
+    drawPassport(cv, data, state.portrait);
+    state.fileName = `CDP-FUTURE-passport-${pno}.png`;
+    $("out").src = cv.toDataURL("image/png");
+    state.blob = await new Promise(r => cv.toBlob(r, "image/png"));
+  }
+
+  const MONO = '"IBM Plex Mono", ui-monospace, Menlo, monospace';
+  const COND = '"Bebas Neue", "Oswald", Impact, sans-serif';
+  const INK = "#1d1b1b", GREY = "#5f5f5f", BLUE = "#3f67c6";
+
+  function drawPassport(cv, D, portrait) {
+    const W = 1600, H = 1120;
+    cv.width = W; cv.height = H;
+    const x = cv.getContext("2d");
+    x.fillStyle = "#fff"; x.fillRect(0, 0, W, H);
+
+    /* flight paths */
+    x.save();
+    x.strokeStyle = "#cfcfcf"; x.lineWidth = 2; x.setLineDash([12, 9]);
+    const curves = [
+      [-100, 300, 700, -60, 1700, 260],
+      [-100, 860, 760, 560, 1700, 820],
+      [180, 1220, 420, 500, 1150, -80],
+      [600, -80, 1050, 560, 1700, 1100],
+      [-100, 1060, 900, 920, 1700, 1180]
+    ];
+    curves.forEach(([a, b, c, d, e, f]) => { x.beginPath(); x.moveTo(a, b); x.quadraticCurveTo(c, d, e, f); x.stroke(); });
+    x.restore();
+    const plane = new Path2D(PLANE);
+    const pin = (px, py, rot, t) => {
+      x.save(); x.translate(px, py); x.rotate(rot * Math.PI / 180); x.fillStyle = "#b3b3b3";
+      roundRect(x, -32, -64, 64, 30, 4); x.fill();
+      x.beginPath(); x.moveTo(-7, -34); x.lineTo(0, -25); x.lineTo(7, -34); x.fill();
+      x.fillStyle = "#fff"; x.font = `600 17px ${MONO}`; x.textAlign = "center"; x.textBaseline = "middle";
+      x.fillText(t, 0, -48);
+      x.translate(-20, -12); x.scale(40 / 24, 40 / 24); x.translate(12, 12); x.rotate(Math.PI / 3); x.translate(-12, -12);
+      x.fillStyle = "#b3b3b3"; x.fill(plane);
+      x.restore();
+    };
+    pin(1300, 150, 24, "CMD");
+    pin(1515, 330, -12, "FMD");
+    pin(330, 880, -20, "DFT");
+    pin(1120, 812, 14, "IAD");
+    pin(700, 878, -8, "PED");
+
+    /* blue edge bars */
+    x.fillStyle = BLUE; x.fillRect(0, 110, 16, 480); x.fillRect(W - 16, 110, 16, 480);
+
+    /* header: PASSPORT  [T71]  CDP–FUTURE */
+    const L = 70;
+    x.textBaseline = "alphabetic"; x.textAlign = "left"; x.fillStyle = INK;
+    let hs = 100;
+    x.font = `400 ${hs}px ${COND}`;
+    const hw = () => x.measureText("PASSPORT").width + x.measureText("CDP–FUTURE").width + 88 + 104;
+    while (hw() > 1080 && hs > 50) { hs -= 2; x.font = `400 ${hs}px ${COND}`; }
+    x.fillText("PASSPORT", L, 152);
+    let hx = L + x.measureText("PASSPORT").width + 44;
+    x.fillRect(hx, 64, 104, 104);
+    x.fillStyle = "#fff"; x.textAlign = "center";
+    let ts = 82; x.font = `400 ${ts}px ${COND}`;
+    while (x.measureText("T71").width > 84 && ts > 30) { ts -= 2; x.font = `400 ${ts}px ${COND}`; }
+    x.fillText("T71", hx + 52, 116 + ts * 0.36);
+    x.textAlign = "left"; x.fillStyle = INK; x.font = `400 ${hs}px ${COND}`;
+    x.fillText("CDP–FUTURE", hx + 104 + 44, 152);
+    x.font = `400 19px ${MONO}`; x.fillStyle = GREY;
+    spaced(x, "TEMASEK POLYTECHNIC  SCHOOL OF DESIGN", L, 206, 1.5);
+    x.textAlign = "right";
+    spacedRight(x, "OPEN HOUSE 2027", W - L, 206, 1.5);
+    x.textAlign = "left";
+    x.fillStyle = "#7a7a7a"; x.fillRect(L, 226, W - 2 * L, 2);
+
+    /* portrait */
+    const PX = L, PY = 262, PW = 420, PH = 560;
+    if (portrait) x.drawImage(portrait, PX, PY, PW, PH);
+    else { x.fillStyle = "#ddd"; x.fillRect(PX, PY, PW, PH); }
+
+    /* fields */
+    const C1 = 540, C2 = 750, C3 = 1000, CR = 840;
+    const field = (lab, val, fx, fy, size = 32, weight = 600, maxW) => {
+      x.fillStyle = GREY; x.font = `400 19px ${MONO}`; spaced(x, lab.toUpperCase(), fx, fy, 1.2);
+      x.fillStyle = INK;
+      const lines = Array.isArray(val) ? val : [val];
+      lines.forEach((ln, i) => {
+        let s = size;
+        x.font = `${weight} ${s}px ${MONO}`;
+        if (maxW) while (x.measureText(ln).width > maxW && s > 18) { s -= 1; x.font = `${weight} ${s}px ${MONO}`; }
+        x.fillText(ln, fx, fy + 42 + i * (s + 6));
+      });
+    };
+    field("Type", D.type, C1, 284);
+    field("Course Abbrev", D.course, C2, 284);
+    field("Passport No.", D.pno, C3, 284);
+
+    // name: wrap to two lines if long, shrink to fit
+    const nameLines = wrapName(x, D.name, W - L - C1);
+    field("Name", nameLines, C1, 388, 42, 700, W - L - C1);
+    const shift = nameLines.length > 1 ? 44 : 0;
+
+    field("Sex", D.sex, C1, 500 + shift);
+    field("School", D.school, CR, 500 + shift);
+    field("Date of Issue", D.doi, C1, 600 + shift);
+    field("Authority", D.authority, CR, 600 + shift);
+    field("Time of Issue", D.toi, C1, 730 + shift);
+    field("National ID", D.nid, CR, 730 + shift);
+
+    /* ghost portrait */
+    if (portrait) {
+      const gw = 196, gh = 261, gx = W - L - gw, gy = 520 + shift * 0.4;
+      x.save(); x.globalAlpha = 0.3; x.filter = "contrast(0.8) brightness(1.15)";
+      x.drawImage(portrait, gx, gy, gw, gh); x.restore();
+    }
+
+    /* machine-readable zone */
+    x.fillStyle = "#7a7a7a"; x.fillRect(L, 902, W - 2 * L, 2);
+    const mrz = [
+      "GATE T71 COMMON DESIGN PROGRAMME —",
+      "YOUR FUTURE FULL OF POSSIBILITIES"
+    ];
+    const cols = 44, cw = (W - 2 * L) / cols;
+    x.fillStyle = INK; x.font = `500 50px ${MONO}`; x.textAlign = "center";
+    mrz.forEach((ln, r) => {
+      const s = (ln + "<".repeat(cols)).slice(0, cols);
+      [...s].forEach((ch, i) => x.fillText(ch, L + cw * i + cw / 2, 982 + r * 76));
+    });
+    x.textAlign = "left";
+  }
+
+  function wrapName(x, name, maxW) {
+    x.font = `700 42px ${MONO}`;
+    if (x.measureText(name).width <= maxW) return [name];
+    const words = name.split(" ");
+    if (words.length < 2) return [name];
+    let best = [name], bestDiff = Infinity;
+    for (let i = 1; i < words.length; i++) {
+      const a = words.slice(0, i).join(" "), b = words.slice(i).join(" ");
+      const diff = Math.abs(x.measureText(a).width - x.measureText(b).width);
+      if (diff < bestDiff) { bestDiff = diff; best = [a, b]; }
+    }
+    return best;
+  }
+  function spaced(x, s, sx, sy, ls) { let cx = sx; for (const ch of s) { x.fillText(ch, cx, sy); cx += x.measureText(ch).width + ls; } }
+  function spacedRight(x, s, ex, sy, ls) {
+    x.textAlign = "left";
+    let w = 0; for (const ch of s) w += x.measureText(ch).width + ls; w -= ls;
+    spaced(x, s, ex - w, sy, ls);
+  }
+  function roundRect(x, rx, ry, w, h, r) {
+    x.beginPath(); x.moveTo(rx + r, ry); x.arcTo(rx + w, ry, rx + w, ry + h, r); x.arcTo(rx + w, ry + h, rx, ry + h, r);
+    x.arcTo(rx, ry + h, rx, ry, r); x.arcTo(rx, ry, rx + w, ry, r); x.closePath();
+  }
+
+  /* ---------------- save / retake / next ---------------- */
+  // Share: hide the button where the browser can't share at all
+  const canShareAny = !!navigator.share;
+  if (!canShareAny) { $("share").style.display = "none"; document.querySelector(".pair").classList.add("single"); }
+  const note = t => { $("hint3").textContent = t; setTimeout(() => { if ($("hint3").textContent === t) $("hint3").textContent = ""; }, 3500); };
+
+  $("share").addEventListener("click", async () => {
+    if (!state.blob) return;
+    const file = new File([state.blob], state.fileName, { type: "image/png" });
+    const text = "Just got my CDP–FUTURE passport at Gate T71 — Common Design Programme, Temasek Polytechnic School of Design. #TPDESCDP";
+    try {
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: "My CDP–FUTURE passport", text });
+      } else {
+        await navigator.share({ title: "My CDP–FUTURE passport", text });
+        note("Your browser can't attach the image — tap Save first, then share it");
+      }
+    } catch (e) {
+      if (e && e.name !== "AbortError") note("Sharing isn't available here — tap Save instead");
+    }
+  });
+
+  $("save").addEventListener("click", () => {
+    if (!state.blob) return;
+    downloadBlob();
+    note("Saved — check your Downloads or Files app");
+  });
+  function downloadBlob() {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(state.blob); a.download = state.fileName;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+  $("retake").addEventListener("click", () => { show("s2"); startCamera(); });
+  $("next").addEventListener("click", () => {
+    stopCamera();
+    state.name = ""; state.sex = ""; state.portrait = null; state.blob = null;
+    nameEl.value = ""; $("hint1").textContent = "";
+    document.querySelectorAll(".seg button").forEach(b => b.setAttribute("aria-pressed", "false"));
+    $("out").removeAttribute("src");
+    show("s1");
+  });
+  document.addEventListener("visibilitychange", () => { if (document.hidden && !$("s2").classList.contains("on")) stopCamera(); });
+})();
+</script>
+</body>
+</html>
